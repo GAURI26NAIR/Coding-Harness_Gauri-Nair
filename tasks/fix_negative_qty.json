@@ -1,0 +1,17 @@
+{
+  "name": "fix_negative_qty",
+  "repo_url": "https://github.com/cosmicpython/code.git",
+  "commit": "17215904806967ee80a71ce0c6f771932382ed0f",
+  "request": "Bug: allocating an OrderLine with a quantity of zero or less is accepted, and a negative quantity even INCREASES a batch's available stock (services.allocate -> model.allocate -> Batch.allocate). Fix it in model.py with two small edit_file calls: (1) add a new exception class InvalidQuantity(Exception) right after the existing class OutOfStock; (2) in the module-level function whose first line is exactly 'def allocate(line: OrderLine, batches: List[Batch]) -> str:' add, as its first statement, a check that raises InvalidQuantity when line.qty <= 0, before any batch is changed. services.allocate calls model.allocate, so it will then raise too and not commit. Do not rewrite whole files. Existing behaviour for positive quantities must stay the same. Only model.py and services.py may change.",
+  "allowed_edits": [
+    "model.py",
+    "services.py"
+  ],
+  "checks": {
+    "unit_tests": "python -m pytest --noconftest -q -p no:cacheprovider test_allocate.py test_batches.py test_services.py"
+  },
+  "acceptance": {
+    "dir": "acceptance/fix_negative_qty",
+    "command": "python -m pytest --noconftest -q -p no:cacheprovider /acceptance"
+  }
+}

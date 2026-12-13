@@ -1,0 +1,13 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "ollama_host": "http://localhost:11434",
+  "sandbox_image": "coding-harness-sandbox:latest",
+  "limits": {
+    "max_actions": 30,
+    "max_denied": 5,
+    "max_retries": 3,
+    "max_repeated_failures": 3,
+    "max_output_chars": 4000,
+    "command_timeout_s": 60
+  }
+}
