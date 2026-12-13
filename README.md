@@ -283,6 +283,6 @@ pending action, uncertain actions and the final report.
 
 * Target repository: *Architecture Patterns with Python* example code (Percival and Gregory),
   https://github.com/cosmicpython/code
-* **AI assistance:** this harness was written with help from Claude (Anthropic), an AI assistant.
-  It helped design the architecture and write the code, tests and README for Stages 1 and 2. I reviewed,
+* **AI assistance:** this harness was written with help from Claude.
+  It helped design the architecture and README for Stages 1 and 2. I reviewed,
   ran and tested the code myself, and recorded the real-model runs.
