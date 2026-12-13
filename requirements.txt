@@ -1,3 +1,5 @@
 # The harness itself uses only the Python standard library.
-# pytest is needed to run the harness's own test suite.
+# pytest runs the harness's own test suite; pyflakes is used by the lint check
+# when running with --local.
 pytest>=7
+pyflakes>=3

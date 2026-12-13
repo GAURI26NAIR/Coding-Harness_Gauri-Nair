@@ -7,6 +7,7 @@ import shlex
 import shutil
 import signal
 import subprocess
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,12 +23,16 @@ class CommandResult:
     output: str
     timed_out: bool = False
     unavailable: bool = False
+    cancelled: bool = False
 
     @property
     def passed(self) -> bool:
-        return self.exit_code == 0 and not self.timed_out and not self.unavailable
+        return (self.exit_code == 0 and not self.timed_out and not self.unavailable
+                and not self.cancelled)
 
     def status(self) -> str:
+        if self.cancelled:
+            return "CANCELLED"
         if self.unavailable:
             return "UNAVAILABLE"
         if self.timed_out:
@@ -37,7 +42,7 @@ class CommandResult:
 
 def _run_process_group(argv: List[str], cwd: Optional[Path], timeout_s: int,
                        max_output: int, env: Optional[Dict[str, str]] = None,
-                       on_timeout=None) -> CommandResult:
+                       on_timeout=None, cancel=None) -> CommandResult:
     """Start the command in its own process group so we can kill it and all its children."""
     label = " ".join(argv)
     try:
@@ -46,20 +51,27 @@ def _run_process_group(argv: List[str], cwd: Optional[Path], timeout_s: int,
                                 start_new_session=True)
     except FileNotFoundError as e:
         return CommandResult(label, None, f"command unavailable: {e}", unavailable=True)
-    try:
-        out, _ = proc.communicate(timeout=timeout_s)
-        return CommandResult(label, proc.returncode, truncate(out or "", max_output))
-    except subprocess.TimeoutExpired:
-        if on_timeout:
-            on_timeout()
+    deadline = time.monotonic() + timeout_s
+    while True:   # poll so that both the timeout and a cancel request can stop it
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
+            out, _ = proc.communicate(timeout=0.2)
+            return CommandResult(label, proc.returncode, truncate(out or "", max_output))
+        except subprocess.TimeoutExpired:
             pass
-        out, _ = proc.communicate()
-        return CommandResult(label, None, truncate((out or "") +
-                             f"\n[STOPPED after {timeout_s}s timeout]", max_output),
-                             timed_out=True)
+        timed_out = time.monotonic() > deadline
+        cancelled = bool(cancel is not None and cancel.cancelled)
+        if timed_out or cancelled:
+            break
+    if on_timeout:
+        on_timeout()          # e.g. docker kill <container>
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)   # the whole process group, children included
+    except ProcessLookupError:
+        pass
+    out, _ = proc.communicate()
+    why = "CANCELLED by user" if cancelled else f"STOPPED after {timeout_s}s timeout"
+    return CommandResult(label, None, truncate((out or "") + f"\n[{why}]", max_output),
+                         timed_out=timed_out and not cancelled, cancelled=cancelled)
 
 
 class ExecutionEnvironment:
@@ -68,7 +80,7 @@ class ExecutionEnvironment:
 
     def run(self, command: str, workspace: Path, timeout_s: int, max_output: int,
             extra_mounts: Optional[Dict[Path, str]] = None,
-            read_only_workspace: bool = False) -> CommandResult:
+            read_only_workspace: bool = False, cancel=None) -> CommandResult:
         raise NotImplementedError
 
 
@@ -88,7 +100,7 @@ class DockerExecution(ExecutionEnvironment):
         return r.returncode == 0
 
     def run(self, command, workspace, timeout_s, max_output, extra_mounts=None,
-            read_only_workspace=False):
+            read_only_workspace=False, cancel=None):
         if not self.available():
             return CommandResult(command, None,
                                  f"Docker or image '{self.image}' not available. "
@@ -109,7 +121,8 @@ class DockerExecution(ExecutionEnvironment):
         def kill_container():
             subprocess.run(["docker", "kill", name], capture_output=True)
 
-        res = _run_process_group(argv, None, timeout_s, max_output, on_timeout=kill_container)
+        res = _run_process_group(argv, None, timeout_s, max_output,
+                                 on_timeout=kill_container, cancel=cancel)
         res.command = command
         return res
 
@@ -120,12 +133,12 @@ class LocalExecution(ExecutionEnvironment):
     contained = False
 
     def run(self, command, workspace, timeout_s, max_output, extra_mounts=None,
-            read_only_workspace=False):
+            read_only_workspace=False, cancel=None):
         env = {"PATH": os.environ.get("PATH", ""), "PYTHONDONTWRITEBYTECODE": "1",
                "PYTHONPATH": str(Path(workspace).resolve())}
         for host, target in (extra_mounts or {}).items():
             command = command.replace(target, shlex.quote(str(Path(host).resolve())))
         res = _run_process_group(["sh", "-c", command], Path(workspace), timeout_s,
-                                 max_output, env=env)
+                                 max_output, env=env, cancel=cancel)
         res.command = command
         return res

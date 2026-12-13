@@ -18,6 +18,9 @@ class Task:
     acceptance_dir: str = ""               # kept OUTSIDE the agent's workspace
     acceptance_command: str = ""
     base_dir: Path = field(default=Path("."))
+    loop_checks: List[str] = field(default_factory=list)  # run by the harness on 'finish'
+    project: str = ""
+    source: str = ""
 
     @classmethod
     def load(cls, path) -> "Task":
@@ -28,7 +31,9 @@ class Task:
                    request=data["request"], allowed_edits=data["allowed_edits"],
                    checks=data["checks"], acceptance_dir=acc.get("dir", ""),
                    acceptance_command=acc.get("command", ""),
-                   base_dir=path.resolve().parent.parent)
+                   base_dir=path.resolve().parent.parent,
+                   loop_checks=data.get("loop_checks", []),
+                   project=data.get("project", ""), source=str(path))
 
     @property
     def acceptance_path(self) -> Path:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import subprocess
 import time
+import uuid
 from pathlib import Path
 
 from .task import Task
@@ -21,7 +22,7 @@ def prepare_workspace(task: Task, root: Path) -> Path:
     if not cache.exists():
         cache.parent.mkdir(parents=True, exist_ok=True)
         _git("clone", "--quiet", task.repo_url, str(cache))
-    ws = root / "workspaces" / f"{task.name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    ws = root / "workspaces" / f"{task.name}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
     ws.parent.mkdir(parents=True, exist_ok=True)
     _git("clone", "--quiet", "--no-hardlinks", str(cache), str(ws))
     _git("checkout", "--quiet", task.commit, cwd=ws)

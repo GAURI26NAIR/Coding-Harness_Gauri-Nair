@@ -8,6 +8,14 @@
     "max_retries": 3,
     "max_repeated_failures": 3,
     "max_output_chars": 4000,
-    "command_timeout_s": 60
+    "command_timeout_s": 60,
+    "max_fix_rounds": 3
+  },
+  "context": {
+    "budget_chars": 24000,
+    "repo_map_chars": 3000,
+    "selected_files": 2,
+    "file_chars": 5000,
+    "recent_full_entries": 6
   }
 }

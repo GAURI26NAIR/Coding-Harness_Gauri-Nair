@@ -1,0 +1,6 @@
+{
+  "cosmicpython": {
+    "repo_url": "https://github.com/cosmicpython/code.git",
+    "description": "Cosmic Python example app (Architecture Patterns with Python), chapter 4: domain model, repository, service layer."
+  }
+}

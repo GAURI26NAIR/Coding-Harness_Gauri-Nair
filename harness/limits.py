@@ -9,6 +9,7 @@ class Limits:
     max_actions: int = 30          # tool calls the model may make in one run
     max_denied: int = 5            # rejected tool calls before we give up
     max_retries: int = 3           # unusable model replies (e.g. bad JSON) in a row
+    max_fix_rounds: int = 3         # edit-test-fix rounds after the model says 'finish'
     max_repeated_failures: int = 3  # identical failing action -> stop (stuck)
     max_output_chars: int = 4000   # tool output returned to the model / shown to user
     command_timeout_s: int = 60    # wall-clock limit for one command

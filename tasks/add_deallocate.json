@@ -1,0 +1,27 @@
+{
+  "name": "add_deallocate",
+  "project": "cosmicpython",
+  "repo_url": "https://github.com/cosmicpython/code.git",
+  "commit": "17215904806967ee80a71ce0c6f771932382ed0f",
+  "request": "Feature: allow customers to cancel an allocation (deallocate). Two modules must change.\n(1) model.py: add a new exception class NotAllocated(Exception) next to OutOfStock, and a new module-level function `def deallocate(line: OrderLine, batches: List[Batch]) -> str:` placed after the module-level allocate function. It finds the batch b for which `line in b._allocations` is true, calls b.deallocate(line) and returns b.reference. If no batch has this line allocated it raises NotAllocated(f\"Line {line.orderid} is not allocated\").\n(2) services.py: add `def deallocate(line: OrderLine, repo: AbstractRepository, session) -> str:` after the existing allocate. Like allocate, it gets batches = repo.list(), raises InvalidSku for an unknown sku, then calls model.deallocate(line, batches), then session.commit(), and returns the batch reference. On any error it must not commit.\nDo not change the existing allocate functions or the Batch class; existing callers must keep working. Make small edit_file calls, do not rewrite whole files. Only model.py and services.py may change.",
+  "allowed_edits": [
+    "model.py",
+    "services.py"
+  ],
+  "checks": {
+    "build": "python -c \"import model, services\"",
+    "lint": "python -c \"import pyflakes\" || exit 127; python -m pyflakes model.py services.py 2>&1 | grep -v \"'typing.Set' imported but unused\" | grep . && exit 1 || exit 0",
+    "unit_tests": "python -m pytest --noconftest -q -p no:cacheprovider test_allocate.py test_batches.py test_services.py",
+    "feature_tests": "python -m pytest --noconftest -q -p no:cacheprovider /acceptance"
+  },
+  "loop_checks": [
+    "build",
+    "lint",
+    "unit_tests",
+    "feature_tests"
+  ],
+  "acceptance": {
+    "dir": "acceptance/add_deallocate",
+    "command": "python -m pytest --noconftest -q -p no:cacheprovider /acceptance"
+  }
+}

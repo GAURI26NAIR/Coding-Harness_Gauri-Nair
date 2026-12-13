@@ -38,10 +38,11 @@ class Verification:
     def run_all(self, ws: Path) -> VerificationReport:
         rep = VerificationReport()
         rep.checks.append(("acceptance", self.run_acceptance(ws)))
+        mounts = {self.task.acceptance_path: "/acceptance"} if self.task.acceptance_dir else None
         for name, cmd in self.task.checks.items():
             rep.checks.append((name, self.executor.run(
                 cmd, ws, self.limits.command_timeout_s, self.limits.max_output_chars,
-                read_only_workspace=True)))
+                extra_mounts=mounts, read_only_workspace=True)))
         rep.changed = changed_files(ws)
         rep.diff = diff(ws)
         return rep
